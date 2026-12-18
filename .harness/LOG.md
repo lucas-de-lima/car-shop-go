@@ -26,3 +26,25 @@
 - Created root `.gitignore` ignoring `.harness/runs/` and `.harness-local/`, confirmed via `git status`.
 - Promoted approved baseline from `OBSERVED` to `CONFIRMED` in `.harness/MEMORY.md`, `.harness/PROFILE.md`, `.harness/ARCHITECTURE.md`, and `ai-memory` (`decisions/onboarding-baseline.md`).
 - Removed machine-specific absolute paths (`M:\Projetos\...`) from `.harness/project-manifest.yaml`, referencing `.harness/blueprint/providers.snapshot.json`.
+
+## 2026-12-18 — E2E Smoke Test (`CarService` `Model` & `BuyValue` validation)
+
+- **Spec & Architecture**: Confirmed `CarService.Create` delegates to `VehicleService[T].Create` (`src/Services/vehicle_service.go`) and errors map to HTTP `400` in `CarController.Create` (`src/Controllers/car_controller.go`). `graphify` not executed (no `graphify-out/graph.json` in repo; 16-file codebase inspected directly).
+- **TDD (Red -> Green)**:
+  - Added `TestCarService_Create_EmptyModel` and `TestCarService_Create_InvalidBuyValue` in `tests/unit/Services/car_service_test.go`; confirmed initial failure (`exit 1`).
+  - Implemented `strings.TrimSpace(entity.GetModel()) == ""` and `entity.GetBuyValue() <= 0` checks in `src/Services/vehicle_service.go` before `s.repo.Create`.
+- **Deterministic Runner & OTel**:
+  - Ran `node .harness/runner.mjs` -> `run-2026-12-18T03-58-36-879Z` (`status: completed`, `go vet ./...` exit `0`, `go test -v ./tests/...` exit `0` with 16/16 passing).
+  - Attempted OTLP/HTTP JSON export to `http://127.0.0.1:6006/v1/traces` -> `HTTP 415 Unsupported content type: application/json` (Phoenix expects `otlp-http-proto`); recorded local fallback trace in `.harness/runs/run-2026-12-18T03-58-36-879Z/artifacts/otel-trace.json` and `otel-export-result.json`, indexed in `evidence-index.json`.
+- **Independent Review**: Delegated to read-only `research` subagent (no write scope) -> `APPROVED` with no blocking findings.
+
+## 2026-12-18 — Vehicle `Year` validation (`1886 <= Year <= currentYear + 1`)
+
+- **Spec & Architecture**: Added `Year` validation in `VehicleService[T].Create` (`src/Services/vehicle_service.go`), covering both `CarService` and `MotorcycleService` before `s.repo.Create`.
+- **TDD (Red -> Green)**:
+  - Added `TestCarService_Create_InvalidYear`, `TestCarService_Create_BoundaryValidYears` (`tests/unit/Services/car_service_test.go`) and `TestMotorcycleService_Create_InvalidYear`, `TestMotorcycleService_Create_BoundaryValidYears` (`tests/unit/Services/motorcycle_service_test.go`); confirmed initial failure (`exit 1`) for `1885`.
+  - Implemented `maxYear := time.Now().Year() + 1` and `year < 1886 || year > maxYear` check in `src/Services/vehicle_service.go`; confirmed all 20 unit tests pass (`exit 0`).
+- **Independent Review**: Delegated to read-only `research` subagent (`c90fb23b-d584-4c9a-943d-e82a41125a1f`, no write scope) -> `APPROVED`.
+- **Deterministic Runner & OTel**:
+  - Ran `node .harness/runner.mjs` -> `run-2026-12-18T04-15-48-977Z` (`status: completed`, `go vet ./...` exit `0`, `go test -v ./tests/...` exit `0` with 20/20 passing).
+  - Attempted OTLP/HTTP JSON export to `http://127.0.0.1:6006/v1/traces` -> `HTTP 415 Unsupported content type: application/json`; persisted local fallback trace in `.harness/runs/run-2026-12-18T04-15-48-977Z/artifacts/otel-trace.json` and `otel-export-result.json`, indexed with SHA-256 in `evidence-index.json`.

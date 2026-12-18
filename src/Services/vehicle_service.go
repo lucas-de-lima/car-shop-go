@@ -3,6 +3,8 @@ package services
 import (
 	"context"
 	"fmt"
+	"strings"
+	"time"
 
 	domains "github.com/lucas-de-lima/car-shop-go/src/Domains"
 	interfaces "github.com/lucas-de-lima/car-shop-go/src/Interfaces"
@@ -17,9 +19,18 @@ func NewVehicleService[T interfaces.IVehicle](repo interfaces.IRepository[T]) *V
 }
 
 func (s *VehicleService[T]) Create(ctx context.Context, entity T) (T, error) {
-	if entity.GetModel() == "" {
+	if strings.TrimSpace(entity.GetModel()) == "" {
 		var zero T
 		return zero, fmt.Errorf("model is required")
+	}
+	if entity.GetBuyValue() <= 0 {
+		var zero T
+		return zero, fmt.Errorf("buyValue must be greater than 0")
+	}
+	maxYear := time.Now().Year() + 1
+	if year := entity.GetYear(); year < 1886 || year > maxYear {
+		var zero T
+		return zero, fmt.Errorf("year must be between 1886 and %d", maxYear)
 	}
 	return s.repo.Create(ctx, entity)
 }

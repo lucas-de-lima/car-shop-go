@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	domains "github.com/lucas-de-lima/car-shop-go/src/Domains"
 	services "github.com/lucas-de-lima/car-shop-go/src/Services"
@@ -169,5 +170,55 @@ func TestMotorcycleService_Delete_NotFound(t *testing.T) {
 	err := svc.Delete(context.Background(), "nonexistent")
 	if err == nil {
 		t.Fatal("expected error, got nil")
+	}
+}
+
+func TestMotorcycleService_Create_InvalidYear(t *testing.T) {
+	maxYear := time.Now().Year() + 1
+	for _, year := range []int{1885, 0, -1, maxYear + 1} {
+		repoCalled := false
+		repo := &mockMotorcycleRepo{
+			createFunc: func(ctx context.Context, m domains.Motorcycle) (domains.Motorcycle, error) {
+				repoCalled = true
+				return m, nil
+			},
+		}
+		svc := services.NewMotorcycleService(repo)
+
+		m := domains.NewMotorcycle("Honda Cb 600f Hornet", year, "Yellow", true, 30.0, "Street", 600)
+		_, err := svc.Create(context.Background(), m)
+		if err == nil {
+			t.Fatalf("expected error for year %d, got nil", year)
+		}
+		if repoCalled {
+			t.Fatalf("expected repository Create not to be called for year %d", year)
+		}
+	}
+}
+
+func TestMotorcycleService_Create_BoundaryValidYears(t *testing.T) {
+	maxYear := time.Now().Year() + 1
+	for _, year := range []int{1886, maxYear} {
+		repoCalled := false
+		repo := &mockMotorcycleRepo{
+			createFunc: func(ctx context.Context, m domains.Motorcycle) (domains.Motorcycle, error) {
+				repoCalled = true
+				m.ID = "507f1f77bcf86cd799439011"
+				return m, nil
+			},
+		}
+		svc := services.NewMotorcycleService(repo)
+
+		m := domains.NewMotorcycle("Honda Cb 600f Hornet", year, "Yellow", true, 30.0, "Street", 600)
+		result, err := svc.Create(context.Background(), m)
+		if err != nil {
+			t.Fatalf("unexpected error for year %d: %v", year, err)
+		}
+		if !repoCalled {
+			t.Fatalf("expected repository Create to be called for year %d", year)
+		}
+		if result.GetYear() != year {
+			t.Errorf("expected year %d, got %d", year, result.GetYear())
+		}
 	}
 }

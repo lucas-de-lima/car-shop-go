@@ -27,7 +27,9 @@
 - **Deterministic Local Runner**:
   - Script: `.harness/runner.mjs` (`node .harness/runner.mjs`) (`CONFIRMED`)
   - Approved checks: `go vet ./...` and `go test -v ./tests/...` (`CONFIRMED`)
-  - Latest run: `run-2026-12-18T03-35-27-045Z` (`status: completed`, artifacts + SHA-256 persisted in `.harness/runs/run-2026-12-18T03-35-27-045Z/`) (`OBSERVED`)
+  - Latest run: `run-2026-12-18T04-15-48-977Z` (`status: completed`, `go vet ./...` + 20 unit tests passing, OTel fallback trace persisted in `artifacts/otel-trace.json` and `artifacts/otel-export-result.json`) (`OBSERVED`)
+- **Domain Rules (Implemented & Verified)**:
+  - `VehicleService[T].Create` (`src/Services/vehicle_service.go`, covering `CarService` and `MotorcycleService`): rejects empty/whitespace `Model` (`"model is required"`), `BuyValue <= 0` (`"buyValue must be greater than 0"`), and `Year < 1886 || Year > time.Now().Year()+1` (`"year must be between 1886 and <maxYear>"`) before `repo.Create` (`OBSERVED`, verified by TDD + independent review)
 - **Integrations & Tools**:
   - `go`: available (`go1.27.2 windows/amd64`) (`OBSERVED`)
   - `node`: available (`v26.13.1`) (`OBSERVED`)

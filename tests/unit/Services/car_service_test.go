@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	domains "github.com/lucas-de-lima/car-shop-go/src/Domains"
 	services "github.com/lucas-de-lima/car-shop-go/src/Services"
@@ -172,5 +173,99 @@ func TestCarService_Update(t *testing.T) {
 	}
 	if result.GetYear() != 1992 {
 		t.Errorf("expected year 1992, got %d", result.GetYear())
+	}
+}
+
+func TestCarService_Create_EmptyModel(t *testing.T) {
+	for _, model := range []string{"", "   "} {
+		repoCalled := false
+		repo := &mockCarRepo{
+			createFunc: func(ctx context.Context, car domains.Car) (domains.Car, error) {
+				repoCalled = true
+				return car, nil
+			},
+		}
+		svc := services.NewCarService(repo)
+
+		car := domains.NewCar(model, 2002, "Black", true, 15.99, 4, 5)
+		_, err := svc.Create(context.Background(), car)
+		if err == nil {
+			t.Fatalf("expected error for model %q, got nil", model)
+		}
+		if repoCalled {
+			t.Fatalf("expected repository Create not to be called for model %q", model)
+		}
+	}
+}
+
+func TestCarService_Create_InvalidBuyValue(t *testing.T) {
+	for _, buyValue := range []float64{0, -10.5} {
+		repoCalled := false
+		repo := &mockCarRepo{
+			createFunc: func(ctx context.Context, car domains.Car) (domains.Car, error) {
+				repoCalled = true
+				return car, nil
+			},
+		}
+		svc := services.NewCarService(repo)
+
+		car := domains.NewCar("Marea", 2002, "Black", true, buyValue, 4, 5)
+		_, err := svc.Create(context.Background(), car)
+		if err == nil {
+			t.Fatalf("expected error for buyValue %v, got nil", buyValue)
+		}
+		if repoCalled {
+			t.Fatalf("expected repository Create not to be called for buyValue %v", buyValue)
+		}
+	}
+}
+
+func TestCarService_Create_InvalidYear(t *testing.T) {
+	maxYear := time.Now().Year() + 1
+	for _, year := range []int{1885, 0, -1, maxYear + 1} {
+		repoCalled := false
+		repo := &mockCarRepo{
+			createFunc: func(ctx context.Context, car domains.Car) (domains.Car, error) {
+				repoCalled = true
+				return car, nil
+			},
+		}
+		svc := services.NewCarService(repo)
+
+		car := domains.NewCar("Marea", year, "Black", true, 15.99, 4, 5)
+		_, err := svc.Create(context.Background(), car)
+		if err == nil {
+			t.Fatalf("expected error for year %d, got nil", year)
+		}
+		if repoCalled {
+			t.Fatalf("expected repository Create not to be called for year %d", year)
+		}
+	}
+}
+
+func TestCarService_Create_BoundaryValidYears(t *testing.T) {
+	maxYear := time.Now().Year() + 1
+	for _, year := range []int{1886, maxYear} {
+		repoCalled := false
+		repo := &mockCarRepo{
+			createFunc: func(ctx context.Context, car domains.Car) (domains.Car, error) {
+				repoCalled = true
+				car.ID = "507f1f77bcf86cd799439011"
+				return car, nil
+			},
+		}
+		svc := services.NewCarService(repo)
+
+		car := domains.NewCar("Marea", year, "Black", true, 15.99, 4, 5)
+		result, err := svc.Create(context.Background(), car)
+		if err != nil {
+			t.Fatalf("unexpected error for year %d: %v", year, err)
+		}
+		if !repoCalled {
+			t.Fatalf("expected repository Create to be called for year %d", year)
+		}
+		if result.GetYear() != year {
+			t.Errorf("expected year %d, got %d", year, result.GetYear())
+		}
 	}
 }

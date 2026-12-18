@@ -25,6 +25,12 @@ func (r *Router) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 	path := strings.TrimRight(req.URL.Path, "/")
 	method := req.Method
 
+	if path == "/health" && method == http.MethodGet {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"status":"ok"}`))
+		return
+	}
+
 	if strings.HasPrefix(path, "/cars") {
 		r.handleCars(w, req, strings.TrimPrefix(path, "/cars"), method)
 		return
