@@ -18,7 +18,7 @@ A nova sessao abre o repositorio-alvo como workspace primario e le:
 3. `.harness/TARGET_CONTEXT.yaml`, quando existir
 4. `.harness/MEMORY.md`
 5. `.harness/LOG.md`
-6. `.harness/blueprint/`
+6. `.harness/blueprint/` (incluindo `providers.snapshot.json` local para portabilidade sem depender de path absoluto externo)
 7. arquivos canonicos da stack do projeto
 
 Antes de executar, confirme Git root, remote, branch, estado do worktree,
@@ -48,7 +48,8 @@ O agente nao assume uma stack ou runner.
 
 Ele verifica de forma read-only: sistema operacional, shell, runtimes,
 gerenciadores de dependencias, manifestos de build/test, ferramentas instaladas,
-servidor/DB/emulador quando declarados e variaveis por nome sem publicar
+servidor/DB/emulador quando declarados, contratos de invocacao/health-probe de
+provedores declarados no snapshot local e variaveis por nome sem publicar
 segredos.
 
 Os comandos sao definidos pelo projeto. Nao referenciar tecnologia, ferramenta ou comando no documento generico.

@@ -2,11 +2,11 @@ schema_version: 1
 workspace_kind: managed_target
 target_id: car-shop-go
 harness_version: "0.2.0"
-harness_source: "M:\\Projetos\\portable-engineering-harness"
-onboarding_status: pending
-work_mode: onboarding
+harness_source: "portable-engineering-harness"
+onboarding_status: completed
+work_mode: ready
 installed_at: "2026-12-17T23:42:00-03:00"
-providers_config: "M:\\Projetos\\portable-engineering-harness\\config\\providers.v1.json"
+providers_config: ".harness/blueprint/providers.snapshot.json"
 notes:
   - Installed cleanly without pre-scanning project architecture or running target tools.
   - Run progressive AI-first onboarding in an isolated agent session opening this repository as primary workspace.
